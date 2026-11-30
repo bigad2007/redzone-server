@@ -49,7 +49,7 @@ flowchart TD
     G --> I
     H --> I
     I --> J{"Firebase ID 토큰 유효?<br/>폐기되지 않았는가?"}
-    J -->|"아니오"| K["401 TOKEN_EXPIRED / TOKEN_REVOKED / INVALID_TOKEN"]
+    J -->|"아니오"| K["401 토큰 오류<br/>EXPIRED · REVOKED · INVALID"]
     J -->|"예"| L["앱 버전 · 기기 ID 헤더 확인"]
     L --> M["securityMiddleware"]
     M --> N["유저별 분당 30회 제한"]
