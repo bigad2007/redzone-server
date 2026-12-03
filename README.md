@@ -1,10 +1,12 @@
 <div align="center">
 
+<p><b>English</b> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh.md">中文</a></p>
+
 <img src="https://capsule-render.vercel.app/api?type=rect&height=150&color=0:000000,50:0d0221,100:000000&text=REDZONE%20SERVER&fontSize=46&fontColor=00F5D4&desc=Coin%20Mining%20%C2%B7%20Mission%20%C2%B7%20Reward%20Exchange%20Backend&descAlignY=73&descSize=15&stroke=9B5DE5&strokeWidth=1" alt="REDZONE SERVER" width="100%" />
 
 # 🪙 Redzone Server
 
-**코인 채굴 · 미션 · 뽑기 · 친구 초대 · 리워드 교환까지 담은 리워드 앱 백엔드.**
+**A rewards-app backend covering coin mining, missions, draws, friend invites and reward exchange.**
 
 <img src="https://img.shields.io/badge/Node.js-00F5D4?style=for-the-badge&logo=nodedotjs&logoColor=000000" alt="Node.js" />
 <img src="https://img.shields.io/badge/Express_4-9B5DE5?style=for-the-badge&logo=express&logoColor=000000" alt="Express" />
@@ -15,119 +17,119 @@
 
 ---
 
-## ✨ 이 서버가 하는 일
+## ✨ What this server does
 
-모바일 앱이 보내는 요청을 받아 **코인 잔액과 보상을 서버에서만 계산**하고, 부정 사용을 막는 검증 계층을 두 겹으로 세운 구조입니다.
+It takes requests from a mobile app, **computes coin balances and rewards only on the server**, and puts two layers of validation in front to stop abuse.
 
-| 영역 | 엔드포인트 | 내용 |
+| Area | Endpoints | What it does |
 |---|---|---|
-| 🪙 채굴 | `GET /mining/status` · `POST /mining/collect` · `POST /mining/booster` · `POST /mining/upgrade` | 시간당 채굴량, 금고 용량, 오프라인 적립, 부스터(×3) |
-| 🎯 미션 | `GET /missions/list` · `POST /missions/attendance` · `/ad-reward` · `/roulette` · `/quiz` · `/youtube` | 출석 · 광고 시청 · OX 퀴즈 · 룰렛 · 유튜브 시청 보상 |
-| 🎰 뽑기 | `POST /vending/pull` | 부스터 · 채굴 업그레이드 · 다이아 · 코인 (확률은 서버가 계산) |
-| 👥 친구 | `GET /friends/list` · `GET /friends/invite-code` · `POST /friends/apply` | 초대 코드 발급과 친구 등록 |
-| 💱 교환 | `POST /exchange/request` · `GET /exchange/history` · `POST /exchange/cancel/:requestId` | 코인 → 상품권 교환 신청, 조건 검증, 관리자 승인 대기 |
-| 👤 유저 | `GET /user/profile` · `POST /user/uid` · `GET /user/coin-history` | 프로필, 게임 UID 등록, 코인 이력 |
-| 🛡️ 관리자 | `GET /admin/dashboard` · `/exchanges` · `POST /exchanges/:id/approve` · `POST /exchanges/:id/reject` · `/users` · `POST /users/:uid/ban` 등 | 교환 승인·거절, 유저 제재, 코인 조정, 보안 로그 |
-| 📺 광고 | `GET /ads/admob-callback` · `GET /ads/status/:transactionId` | AdMob SSV 콜백 수신과 처리 상태 조회 |
+| 🪙 Mining | `GET /mining/status` · `POST /mining/collect` · `POST /mining/booster` · `POST /mining/upgrade` | Hourly yield, vault capacity, offline accrual, booster (×3) |
+| 🎯 Missions | `GET /missions/list` · `POST /missions/attendance` · `/ad-reward` · `/roulette` · `/quiz` · `/youtube` | Attendance · ad watch · true/false quiz · roulette · YouTube watch rewards |
+| 🎰 Draws | `POST /vending/pull` | Boosters · mining upgrades · diamonds · coins (odds computed server-side) |
+| 👥 Friends | `GET /friends/list` · `GET /friends/invite-code` · `POST /friends/apply` | Invite codes and friend registration |
+| 💱 Exchange | `POST /exchange/request` · `GET /exchange/history` · `POST /exchange/cancel/:requestId` | Coin → gift-card requests, eligibility checks, admin approval queue |
+| 👤 User | `GET /user/profile` · `POST /user/uid` · `GET /user/coin-history` | Profile, game UID registration, coin history |
+| 🛡️ Admin | `GET /admin/dashboard` · `/exchanges` · `POST /exchanges/:id/approve` · `POST /exchanges/:id/reject` · `/users` · `POST /users/:uid/ban` | Approve or reject exchanges, ban users, adjust coins, security logs |
+| 📺 Ads | `GET /ads/admob-callback` · `GET /ads/status/:transactionId` | AdMob SSV callback intake and processing status |
 
 ---
 
-## 🧠 작동 원리
+## 🧠 How it works
 
-### 요청 한 건이 지나가는 길
+### The path of one request
 
 ```mermaid
 flowchart TD
-    A["앱 요청"] --> B["helmet · CORS · JSON 10kb 제한"]
-    B --> C["전역 Rate Limit<br/>IP당 분당 60회"]
-    C --> D{"경로"}
-    D -->|"GET /ads/admob-callback"| E["서명 검증 후 광고 보상 처리<br/>(토큰 인증 없음)"]
-    D -->|"그 외 /auth 이하"| F["authMiddleware"]
+    A["App request"] --> B["helmet · CORS · 10 kB JSON limit"]
+    B --> C["Global rate limit<br/>60 requests per minute per IP"]
+    C --> D{"Route"}
+    D -->|"GET /ads/admob-callback"| E["Verify signature, credit ad reward<br/>(no token auth)"]
+    D -->|"other /auth routes"| F["authMiddleware"]
     D -->|"/mining /missions /vending<br/>/exchange /friends /user"| G["authMiddleware"]
     D -->|"/admin"| H["authMiddleware + requireAdmin"]
-    F --> I["Bearer 토큰 검증"]
+    F --> I["Verify Bearer token"]
     G --> I
     H --> I
-    I --> J{"Firebase ID 토큰 유효?<br/>폐기되지 않았는가?"}
-    J -->|"아니오"| K["401 토큰 오류<br/>EXPIRED · REVOKED · INVALID"]
-    J -->|"예"| L["앱 버전 · 기기 ID 헤더 확인"]
+    I --> J{"Valid Firebase ID token?<br/>Not revoked?"}
+    J -->|"no"| K["401 token error<br/>EXPIRED · REVOKED · INVALID"]
+    J -->|"yes"| L["Check app version and device ID headers"]
     L --> M["securityMiddleware"]
-    M --> N["유저별 분당 30회 제한"]
-    N --> O["동일 IP 다중 계정 탐지<br/>3개 이상이면 플래그"]
-    O --> P["등록 기기 검증 (최대 2대)"]
-    P --> Q["라우트 핸들러"]
-    Q --> R["Firestore 트랜잭션<br/>잔액 확인 → 차감 → 적립"]
-    R --> S["JSON 응답"]
+    M --> N["30 requests per minute per user"]
+    N --> O["Detect multiple accounts on one IP<br/>3 or more get flagged"]
+    O --> P["Verify registered device (max 2)"]
+    P --> Q["Route handler"]
+    Q --> R["Firestore transaction<br/>check balance → debit → credit"]
+    R --> S["JSON response"]
 ```
 
-### 잔액은 앱에서 계산하지 않습니다
+### Balances are not calculated in the app
 
-코인·다이아·채굴량은 **전부 서버에서** 계산합니다. 앱이 보낸 숫자를 그대로 믿는 곳은 없습니다.
+Coins, diamonds and mining output are **all computed on the server**. Nothing trusts a number the app sent.
 
-- **채굴** — `calcVault()`가 마지막 수령 시각부터 지난 시간에 시간당 채굴량을 곱해 용량 한도까지만 적립합니다. 수령은 `db.runTransaction()` 안에서 처리해, 동시에 두 번 눌러도 한 번만 적립됩니다.
-- **뽑기** — `Math.random() * 100 < item.chance` 로 **서버에서** 성공 여부를 뽑습니다. 클라이언트가 확률에 개입할 수 없습니다.
-- **교환** — 신청 시 가입 7일 이상, 광고 50회 이상, 게임 UID 등록, 계정 플래그 없음, 잔액 충분을 모두 통과해야 합니다. 통과하면 코인을 먼저 차감하고 `exchange_requests`에 `pending`으로 넣은 뒤, 관리자가 승인·거절합니다.
+- **Mining** — `calcVault()` multiplies the hours since the last collection by the hourly rate and caps it at the vault limit. Collection runs inside `db.runTransaction()`, so two taps at once credit only once.
+- **Draws** — `Math.random() * 100 < item.chance` decides the result **on the server**. A client cannot influence the odds.
+- **Exchange** — a request must pass all of: account at least 7 days old, 50+ ads watched, game UID registered, no account flag, sufficient balance. On success the coins are debited first, an `exchange_requests` document is created as `pending`, and an admin approves or rejects it.
 
-### 교환 조건
+### Exchange eligibility
 
 ```mermaid
 flowchart LR
-    A["코인 보유"] --> B{"가입 7일 이상?"}
-    B -->|"아니오"| X["ACCOUNT_TOO_NEW"]
-    B -->|"예"| C{"누적 광고 50회 이상?"}
-    C -->|"아니오"| X2["INSUFFICIENT_ADS"]
-    C -->|"예"| D{"게임 UID 등록됨?"}
-    D -->|"아니오"| X3["PUBG_UID_MISSING"]
-    D -->|"예"| E{"플래그된 계정인가?"}
-    E -->|"예"| X4["ACCOUNT_FLAGGED"]
-    E -->|"아니오"| F{"잔액 ≥ 패키지 가격?"}
-    F -->|"아니오"| X5["INSUFFICIENT_COINS"]
-    F -->|"예"| G["코인 차감 → 교환 신청 생성"]
-    G --> H{"관리자 검토"}
-    H -->|"승인"| I["상품 지급 완료 처리"]
-    H -->|"거절"| J["코인 환급"]
+    A["Holds enough coins"] --> B{"Account 7 days or older?"}
+    B -->|"no"| X["ACCOUNT_TOO_NEW"]
+    B -->|"yes"| C{"50+ ads watched in total?"}
+    C -->|"no"| X2["INSUFFICIENT_ADS"]
+    C -->|"yes"| D{"Game UID registered?"}
+    D -->|"no"| X3["PUBG_UID_MISSING"]
+    D -->|"yes"| E{"Account flagged?"}
+    E -->|"yes"| X4["ACCOUNT_FLAGGED"]
+    E -->|"no"| F{"Balance ≥ package price?"}
+    F -->|"no"| X5["INSUFFICIENT_COINS"]
+    F -->|"yes"| G["Debit coins → create exchange request"]
+    G --> H{"Admin review"}
+    H -->|"approve"| I["Mark delivery complete"]
+    H -->|"reject"| J["Refund coins"]
 ```
 
-- 교환 패키지는 `EXCHANGE_RATES`에 고정되어 있습니다 (100 / 510 / 1050 / 2700 / 5500 / 11200 단위).
-- 월 3회, 신청 간 7일 쿨다운이 적용됩니다.
+- Exchange packages are fixed in `EXCHANGE_RATES` (100 / 510 / 1050 / 2700 / 5500 / 11200 units).
+- There is a limit of three per month and a 7-day cooldown between requests.
 
-### 보안 미들웨어가 하는 세 가지
+### What the security middleware does
 
-1. **유저 단위 속도 제한** — uid당 분당 30회. IP 제한(60회)과 별도로 걸어 한 IP에 여러 계정이 있어도 각각 제한됩니다.
-2. **다중 계정 탐지** — 같은 IP로 3개 이상 계정이 접근하면 보안 로그를 남기고 계정에 `flagged`를 표시합니다.
-3. **기기 고정** — 계정당 기기 2대까지 등록. 새 기기로 접근하면 자동 등록하거나 `TOO_MANY_DEVICES`로 막습니다.
+1. **Per-user rate limit** — 30 requests per minute per uid, separate from the 60-per-minute IP limit, so several accounts behind one IP are each limited.
+2. **Multi-account detection** — three or more accounts from the same IP write a security log entry and mark the accounts `flagged`.
+3. **Device binding** — two devices per account. A new device is registered automatically, or blocked with `TOO_MANY_DEVICES`.
 
 ---
 
-## 🗂️ 구조
+## 🗂️ Structure
 
 ```text
 redzone-server/
-├── index.js                  # 앱 조립 · 미들웨어 체인 · 라우터 마운트
+├── index.js                  # app assembly · middleware chain · router mounts
 ├── package.json
-├── .env.example              # 필요한 환경변수 목록 (직접 값을 채워 .env 로 복사)
+├── .env.example              # required environment variables (copy to .env and fill in)
 ├── routes/
-│   ├── auth.js               # 토큰 검증 / 유저 초기화
-│   ├── mining.js             # 채굴 적립 · 부스터 · 업그레이드
-│   ├── missions.js           # 출석 · 광고 · 룰렛 · 퀴즈 · 유튜브
-│   ├── vending.js            # 뽑기 (서버 확률 계산)
-│   ├── exchange.js           # 코인 → 상품권 교환 신청
-│   ├── friends.js            # 친구 · 초대 코드
-│   ├── user.js               # 프로필 · 코인 이력
-│   ├── admin.js              # 교환 승인 · 유저 제재 · 보안 로그
-│   └── ads.js                # AdMob SSV 콜백
+│   ├── auth.js               # token verification / user initialisation
+│   ├── mining.js             # mining accrual · booster · upgrade
+│   ├── missions.js           # attendance · ads · roulette · quiz · YouTube
+│   ├── vending.js            # draws (server-side odds)
+│   ├── exchange.js           # coin → gift-card requests
+│   ├── friends.js            # friends · invite codes
+│   ├── user.js               # profile · coin history
+│   ├── admin.js              # exchange approval · user bans · security logs
+│   └── ads.js                # AdMob SSV callback
 ├── middleware/
-│   ├── authMiddleware.js     # Firebase ID 토큰 · 앱 버전 · 기기 ID
-│   └── securityMiddleware.js # 유저 속도 제한 · 다중 계정 · 기기 검증
+│   ├── authMiddleware.js     # Firebase ID token · app version · device ID
+│   └── securityMiddleware.js # user rate limit · multi-account · device check
 └── utils/
-    └── firebase.js           # Firebase Admin 초기화 · getUser()
+    └── firebase.js           # Firebase Admin init · getUser()
 ```
 
 ---
 
-## 🚀 실행
+## 🚀 Running it
 
-### 1. 패키지 설치
+### 1. Install
 
 ```bash
 git clone https://github.com/bigad2007/redzone-server.git
@@ -135,71 +137,71 @@ cd redzone-server
 npm install
 ```
 
-### 2. 환경변수 설정
+### 2. Environment variables
 
-`.env.example`을 복사해 `.env`를 만들고 값을 채웁니다.
+Copy `.env.example` to `.env` and fill in the values.
 
 ```bash
 cp .env.example .env
 ```
 
-| 변수 | 설명 |
+| Variable | Meaning |
 |---|---|
-| `FIREBASE_PROJECT_ID` | Firebase 프로젝트 ID |
-| `FIREBASE_CLIENT_EMAIL` | 서비스 계정 이메일 |
-| `FIREBASE_PRIVATE_KEY` | 서비스 계정 개인 키 |
-| `PORT` | 서버 포트 (기본 3000) |
-| `ADMIN_UID` | 관리자 라우트를 허용할 Firebase Auth UID |
-| `ADMOB_SECRET` | AdMob SSV 서명 검증 시크릿 |
-| `APP_INTEGRITY_SECRET` | 앱 무결성 토큰 시크릿 |
+| `FIREBASE_PROJECT_ID` | Firebase project ID |
+| `FIREBASE_CLIENT_EMAIL` | Service account email |
+| `FIREBASE_PRIVATE_KEY` | Service account private key |
+| `PORT` | Server port (default 3000) |
+| `ADMIN_UID` | Firebase Auth UID allowed to call admin routes |
+| `ADMOB_SECRET` | Secret used to verify AdMob SSV signatures |
+| `APP_INTEGRITY_SECRET` | App integrity token secret |
 
-> ⚠️ `.env.example`의 값은 **예시 자리표시자**로 취급하고, 실제 배포에는 절대 커밋하지 마세요. 이 저장소는 `.gitignore`로 `.env`를 제외하지만, 서비스 계정 키를 공개 저장소에 올린 적이 있다면 **키를 폐기하고 재발급**하는 것이 안전합니다.
+> ⚠️ Treat every value in `.env.example` as a **placeholder**. Never commit a real deployment value. `.gitignore` excludes `.env`, but if a service account key has ever been pushed to a public repository, **revoke it and issue a new one**.
 
-### 3. 실행
+### 3. Start
 
 ```bash
 npm start      # node index.js
 npm run dev    # nodemon
 ```
 
-`✅ 레드존 서버 실행 중 - PORT 3000` 이 찍히면 정상입니다.
+`✅ 레드존 서버 실행 중 - PORT 3000` in the log means it is up.
 
-### 4. 동작 확인
+### 4. Check it responds
 
 ```bash
 curl http://localhost:3000/ads/status/test
 ```
 
-인증이 필요한 라우트는 아래 세 헤더를 모두 보내야 응답합니다.
+Authenticated routes need all three headers.
 
 ```http
-Authorization: Bearer <Firebase ID 토큰>
+Authorization: Bearer <Firebase ID token>
 x-app-version: 1.0.0
-x-device-id: <기기 고유값>
+x-device-id: <device identifier>
 ```
 
 ---
 
-## ⚠️ 운영할 때 주의
+## ⚠️ Operating notes
 
-- 토큰 검증은 `verifyIdToken(token, true)`로 **폐기 여부까지** 확인합니다. 클라이언트에서 토큰을 갱신하지 않으면 `TOKEN_EXPIRED`가 납니다.
-- `x-app-version`이 `1.0.0`보다 작으면 `APP_UPDATE_REQUIRED`로 막힙니다. 앱 업데이트 강제 장치이므로 버전 문자열 관리가 필요합니다.
-- 교환 승인은 **사람이** 합니다. 승인·거절 처리 전에 실제 지급 가능 여부와 계정 상태를 확인하세요.
-- 보안 로그(`security-logs`)는 다중 계정·기기 초과 같은 신호를 모아둔 곳입니다. 주기적으로 확인하는 것을 권장합니다.
-- 이 서버는 실제 보상을 지급하는 구조입니다. 광고 보상과 교환 조건은 앱스토어·광고 플랫폼 정책과 함께 검토해야 합니다.
+- Tokens are verified with `verifyIdToken(token, true)`, which also checks **revocation**. A client that does not refresh its token gets `TOKEN_EXPIRED`.
+- An `x-app-version` below `1.0.0` is rejected with `APP_UPDATE_REQUIRED`. This is the force-update mechanism, so the version string has to be maintained.
+- Exchange approval is **manual**. Check that delivery is actually possible and that the account is in good standing before approving or rejecting.
+- `security-logs` collects signals such as multiple accounts and excess devices. Review it regularly.
+- This server hands out real rewards. Ad rewards and exchange eligibility should be reviewed alongside App Store and ad-network policies.
 
 ---
 
-## 📄 라이선스 & 면책
+## 📄 Licence & disclaimer
 
-- 저작권은 **비가드(Bigad)** 에게 있습니다. 무단 복제·재배포를 금합니다.
-- 이 코드는 개인 프로젝트로, 특정 서비스의 운영 환경을 보증하지 않습니다. 배포 전 보안 검토와 부하 테스트를 권장합니다.
+- Copyright belongs to **비가드 (Bigad)**. Do not copy or redistribute without permission.
+- This is a personal project and does not guarantee fitness for any particular production environment. Run a security review and load test before deploying.
 
 ---
 
 <div align="center">
 
-### 🔗 만든 사람
+### 🔗 Built by
 
 <a href="https://www.youtube.com/@Bigad2007"><img src="https://img.shields.io/badge/YouTube-FF0033?style=for-the-badge&logo=youtube&logoColor=FFFFFF" alt="YouTube" /></a>
 <a href="https://discord.gg/bE5fAxyNWj"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=FFFFFF" alt="Discord" /></a>
